@@ -102,11 +102,13 @@ python -m mascotalm chat      # habla con Mochi (si no hay checkpoint local, baj
 ### Interfaz con cara OLED
 
 ```bash
-python -m mascotalm gui          # ventana tipo pantalla OLED 128x64, conectada al modelo
-python -m mascotalm gui --demo   # sin modelo, con respuestas fijas
+python -m mascotalm gui            # ventana chica: cara OLED 128x64 + chat, conectada al modelo
+python -m mascotalm gui --demo     # sin modelo, con respuestas fijas
+python -m mascotalm gui --encima   # siempre encima de las demás ventanas
+python -m mascotalm gui --escala 5 # pantalla más grande
 ```
 
-La cara cambia según la emoción que se detecta en cada respuesta. Tiene barras de hambre, ánimo y energía, y botones para dar comida, jugar, dar mimos o dormir. Usa solo `tkinter` (viene con Python; en Linux puede hacer falta `sudo apt install python3-tk`).
+La cara cambia según la emoción que se detecta en cada respuesta. Debajo está el historial del chat (Enter envía, flecha arriba repite el último mensaje), barras de hambre, ánimo y energía, y botones para dar comida, jugar, dar mimos o dormir. Doble clic en la pantalla oculta todo y deja solo la cara. Usa solo `tkinter` (viene con Python; en Linux puede hacer falta `sudo apt install python3-tk`).
 
 Las mismas caras se pueden exportar para una placa ESP32 con pantalla SSD1306 de 128x64:
 
