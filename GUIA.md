@@ -451,6 +451,5 @@ El output de `train` muestra `Eval` cada 200 pasos. Una eval loss por debajo de 
 ### Probar Mochi sin chat interactivo
 
 ```bash
-cd mascotaLLM
-python test_mochi.py
+python tools/smoke_chat.py
 ```
