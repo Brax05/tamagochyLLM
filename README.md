@@ -99,6 +99,21 @@ python -m mascotalm train     # entrena 20.000 pasos (config en mascotalm/config
 python -m mascotalm chat      # habla con Mochi (si no hay checkpoint local, baja Brax055/mascotalm-9M)
 ```
 
+### Interfaz con cara OLED
+
+```bash
+python -m mascotalm gui          # ventana tipo pantalla OLED 128x64, conectada al modelo
+python -m mascotalm gui --demo   # sin modelo, con respuestas fijas
+```
+
+La cara cambia según la emoción que se detecta en cada respuesta. Tiene barras de hambre, ánimo y energía, y botones para dar comida, jugar, dar mimos o dormir. Usa solo `tkinter` (viene con Python; en Linux puede hacer falta `sudo apt install python3-tk`).
+
+Las mismas caras se pueden exportar para una placa ESP32 con pantalla SSD1306 de 128x64:
+
+```bash
+python tools/export_faces.py --salida mochi_faces.h   # arreglos XBM para u8g2.drawXBMP
+```
+
 ### Tests
 
 ```bash
@@ -136,6 +151,8 @@ tamagochyLLM/
 │   ├── train.py           # Loop de entrenamiento
 │   ├── inference.py       # Chat (carga checkpoints propios y formato Hugging Face)
 │   ├── emotion.py         # Detecta la emoción de una respuesta (para las interfaces)
+│   ├── gui_oled.py        # Ventana con cara OLED: python -m mascotalm gui
+│   ├── oled/              # Caras 128x64 por emoción y estado de la mascota
 │   ├── generate_data.py   # Generador del dataset sintético (split train/eval sin fugas)
 │   ├── prepare_data.py    # Datos + tokenizer BPE
 │   └── __main__.py        # CLI: python -m mascotalm [prepare|train|chat]
@@ -143,6 +160,7 @@ tamagochyLLM/
 │   ├── export_dataset.py  # Subida del dataset a Hugging Face
 │   ├── export_model.py    # Subida de pesos a Hugging Face
 │   ├── export_onnx.py     # Exportación a ONNX cuantizado (uint8)
+│   ├── export_faces.py    # Caras OLED como header de C para ESP32 + SSD1306
 │   └── smoke_chat.py      # Prueba rápida del checkpoint con frases fijas
 ├── tests/                 # Tests con pytest
 ├── train_mascotalm.ipynb  # Notebook para entrenar en Google Colab
@@ -153,7 +171,9 @@ tamagochyLLM/
 
 ## Interfaces
 
-Las interfaces gráficas están en ramas aparte mientras se decide cuál queda como principal:
+`python -m mascotalm gui` abre la interfaz con cara OLED (inspirada en el estilo minimalista de [esp32s3_oled_dasai_mochi](https://github.com/upiir/esp32s3_oled_dasai_mochi); las caras son dibujos propios).
+
+Las otras interfaces gráficas siguen en ramas aparte:
 
 - `test_ui_Cris`: gato pixel art (tkinter + pygame) con animaciones por emoción
 - `matias-ui`: cerdito estilo pantalla OLED (tkinter)

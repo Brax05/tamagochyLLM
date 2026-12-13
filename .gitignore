@@ -59,3 +59,4 @@ Desktop.ini
 
 # ── Tests ───────────────────────────────────────────────────
 .pytest_cache/
+mochi_faces.h

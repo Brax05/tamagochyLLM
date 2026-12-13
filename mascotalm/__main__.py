@@ -40,6 +40,7 @@ def main():
         print("  python -m mascotalm train        Entrenar el modelo")
         print("  python -m mascotalm prepare      Generar datos y tokenizer")
         print("  python -m mascotalm chat         Chatear con Mochi")
+        print("  python -m mascotalm gui          Mochi con cara de pantalla OLED (--demo sin modelo)")
         print("  python -m mascotalm download     Descargar modelo desde HuggingFace")
         return
 
@@ -53,6 +54,10 @@ def main():
     elif cmd == "train":
         from .train import train
         train()
+
+    elif cmd == "gui":
+        from .gui_oled import main as gui_main
+        gui_main(sys.argv[1:])
 
     elif cmd == "download":
         download_model()
