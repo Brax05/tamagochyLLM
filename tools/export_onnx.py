@@ -1,5 +1,5 @@
 """
-Export GuppyLM to ONNX format for browser inference via onnxruntime-web.
+Export MascotaLM to ONNX format for browser inference via onnxruntime-web.
 
 Exports to docs/model.onnx (quantized uint8 by default) + web/tokenizer.json
 so the browser demo (web/index.html) can load them — works on GitHub Pages.
@@ -20,15 +20,15 @@ import sys
 
 import torch
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "guppylm"))
-from config import GuppyConfig
-from model import GuppyLM
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from mascotalm.inference import config_from_dict
+from mascotalm.model import MascotaLM
 
 
 def load_env():
     env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
     if os.path.exists(env_path):
-        with open(env_path) as f:
+        with open(env_path, encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if line and not line.startswith("#") and "=" in line:
@@ -47,34 +47,22 @@ def export_onnx(checkpoint_path, tokenizer_path, output_path, quantize=True, pus
     config_json = os.path.join(config_dir, "config.json")
 
     if os.path.exists(config_json):
-        with open(config_json) as f:
+        with open(config_json, encoding="utf-8") as f:
             cfg = json.load(f)
-        config = GuppyConfig(
-            vocab_size=cfg.get("vocab_size", 4096),
-            max_seq_len=cfg.get("max_position_embeddings", cfg.get("max_seq_len", 128)),
-            d_model=cfg.get("hidden_size", cfg.get("d_model", 384)),
-            n_layers=cfg.get("num_hidden_layers", cfg.get("n_layers", 6)),
-            n_heads=cfg.get("num_attention_heads", cfg.get("n_heads", 6)),
-            ffn_hidden=cfg.get("intermediate_size", cfg.get("ffn_hidden", 768)),
-            dropout=cfg.get("hidden_dropout_prob", cfg.get("dropout", 0.1)),
-            pad_id=cfg.get("pad_token_id", cfg.get("pad_id", 0)),
-            bos_id=cfg.get("bos_token_id", cfg.get("bos_id", 1)),
-            eos_id=cfg.get("eos_token_id", cfg.get("eos_id", 2)),
-        )
+        config = config_from_dict(cfg.get("model", cfg))
     elif isinstance(ckpt, dict) and "config" in ckpt:
-        valid_fields = {f.name for f in GuppyConfig.__dataclass_fields__.values()}
-        config = GuppyConfig(**{k: v for k, v in ckpt["config"].items() if k in valid_fields})
+        config = config_from_dict(ckpt["config"])
     else:
-        config = GuppyConfig()
+        config = config_from_dict({})
 
     # Load model
     state_dict = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
-    model = GuppyLM(config)
+    model = MascotaLM(config)
     model.load_state_dict({k: v for k, v in state_dict.items() if k in model.state_dict()})
     model.eval()
 
     total = sum(p.numel() for p in model.parameters())
-    print(f"GuppyLM: {total:,} params ({total/1e6:.1f}M)")
+    print(f"MascotaLM: {total:,} params ({total/1e6:.1f}M)")
 
     # Export to ONNX — only the forward pass (logits), no loss
     dummy_input = torch.randint(0, config.vocab_size, (1, 32))
@@ -142,7 +130,7 @@ def export_onnx(checkpoint_path, tokenizer_path, output_path, quantize=True, pus
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Export GuppyLM to ONNX")
+    parser = argparse.ArgumentParser(description="Export MascotaLM to ONNX")
     parser.add_argument("--checkpoint", default="checkpoints/best_model.pt")
     parser.add_argument("--tokenizer", default="data/tokenizer.json")
     parser.add_argument("--output", default="docs/model.onnx")

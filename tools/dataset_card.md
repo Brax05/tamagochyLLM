@@ -1,6 +1,6 @@
 ---
 language:
-- en
+- es
 license: mit
 tags:
 - virtual-pet
@@ -44,9 +44,10 @@ Mochi es una pequeña criatura digital que vive en una pantalla. Habla en frases
 ## Formato
 
 Cada sample contiene:
-- `input`: mensaje del usuario
-- `output`: respuesta de Mochi
+- `text`: conversación completa en formato ChatML (`<|im_start|>user ... <|im_end|>`), de 1 a 3 turnos
 - `category`: categoría temática
+
+Los splits `train` y `test` no comparten ninguna conversación idéntica.
 
 ## Uso
 
@@ -57,7 +58,7 @@ ds = load_dataset("Brax055/Mascota_virtual")
 
 ## Estadísticas
 
-- ~60,000 samples de entrenamiento
-- ~3,000 samples de evaluación
+- ~60,000 conversaciones generadas (60% multi-turno, 40% de un turno)
+- ~3,000 conversaciones únicas en evaluación, excluidas de entrenamiento
 - 33 categorías temáticas
-- Alta variedad gracias a composición de templates aleatorios
+- Generado con `mascotalm/generate_data.py` (composición de templates aleatorios); alrededor de 2 de cada 3 conversaciones son únicas
