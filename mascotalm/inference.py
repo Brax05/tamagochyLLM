@@ -10,6 +10,32 @@ from .config import MascotaConfig
 from .model import MascotaLM
 
 
+# config.json puede venir en dos formatos: el del entrenamiento (d_model, n_layers...)
+# o el estilo HuggingFace que escribe tools/export_model.py (hidden_size, ...).
+_HF_KEYS = {
+    "max_position_embeddings": "max_seq_len",
+    "hidden_size": "d_model",
+    "num_hidden_layers": "n_layers",
+    "num_attention_heads": "n_heads",
+    "intermediate_size": "ffn_hidden",
+    "hidden_dropout_prob": "dropout",
+    "pad_token_id": "pad_id",
+    "bos_token_id": "bos_id",
+    "eos_token_id": "eos_id",
+}
+
+
+def config_from_dict(cfg):
+    """Crea un MascotaConfig desde cualquiera de los dos formatos de config.json."""
+    valid = set(MascotaConfig.__dataclass_fields__.keys())
+    values = {}
+    for key, val in cfg.items():
+        key = _HF_KEYS.get(key, key)
+        if key in valid:
+            values[key] = val
+    return MascotaConfig(**values)
+
+
 class MascotaInference:
     def __init__(self, checkpoint_path, tokenizer_path, device="cpu"):
         self.device = torch.device(device)
@@ -28,19 +54,9 @@ class MascotaInference:
         if os.path.exists(config_path):
             with open(config_path, encoding="utf-8") as f:
                 cfg = json.load(f)
-            model_cfg = cfg.get("model", cfg)
-            self.config = MascotaConfig(
-                vocab_size=model_cfg.get("vocab_size", 4096),
-                max_seq_len=model_cfg.get("max_seq_len", 128),
-                d_model=model_cfg.get("d_model", 384),
-                n_layers=model_cfg.get("n_layers", 6),
-                n_heads=model_cfg.get("n_heads", 6),
-                ffn_hidden=model_cfg.get("ffn_hidden", 768),
-                dropout=model_cfg.get("dropout", 0.1),
-            )
+            self.config = config_from_dict(cfg.get("model", cfg))
         elif isinstance(ckpt, dict) and "config" in ckpt:
-            valid = set(MascotaConfig.__dataclass_fields__.keys())
-            self.config = MascotaConfig(**{k: v for k, v in ckpt["config"].items() if k in valid})
+            self.config = config_from_dict(ckpt["config"])
         else:
             print("Advertencia: sin config, usando valores por defecto")
             self.config = MascotaConfig()
@@ -60,7 +76,9 @@ class MascotaInference:
         input_t = torch.tensor([input_ids], dtype=torch.long, device=self.device)
 
         output_t, _ = self.model.generate(input_t, max_tokens, temperature, top_k)
-        output_text = self.tokenizer.decode(output_t[0].tolist()[prompt_tokens:])
+        output_text = self.tokenizer.decode(
+            output_t[0].tolist()[prompt_tokens:], skip_special_tokens=False
+        )
 
         if "<|im_end|>" in output_text:
             output_text = output_text.split("<|im_end|>")[0]
@@ -94,22 +112,22 @@ def main():
     args = p.parse_args()
 
     engine = MascotaInference(args.checkpoint, args.tokenizer, args.device)
-    print("\nMochi Chat (escribí 'chau' para salir)")
+    print("\nMochi Chat (escribe 'chao' para salir)")
     history = []  # guarda el historial de la conversación
     while True:
         try:
-            inp = input("\nVos> ").strip()
+            inp = input("\nTú> ").strip()
         except (KeyboardInterrupt, EOFError):
             break
         if not inp:
             continue
-        if inp.lower() in ("chau", "salir", "exit", "q"):
-            print("Mochi> bueno. chau. volvé pronto.")
+        if inp.lower() in ("chao", "chau", "adiós", "salir", "exit", "q"):
+            print("Mochi> bueno. chao. vuelve pronto.")
             break
 
         history.append({"role": "user", "content": inp})
 
-        # Pasar los últimos 3 turnos (6 mensajes) para no exceder seq_len
+        # Pasar los últimos 4 mensajes para no exceder seq_len
         context = history[-4:]
         result = engine.chat_completion(
             context,
