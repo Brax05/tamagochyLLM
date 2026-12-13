@@ -41,9 +41,11 @@ ACTIVIDADES = [
     "esperando pacientemente", "bostezando", "estirando las patitas",
 ]
 
+# Todas femeninas y en plural: las plantillas dicen "mis {parte} están contentas",
+# "mover las {parte}", etc. Si agregas una parte, respeta la concordancia.
 PARTES_CUERPO = [
-    "patitas", "orejas", "cola", "ojos", "pancita", "cachetes",
-    "carita", "piecitos", "cabeza", "cuerpito", "nariz",
+    "patitas", "orejas", "orejitas", "mejillas", "patitas traseras",
+    "pestañas", "uñitas", "manchitas",
 ]
 
 EMOCIONES_FISICAS = [
@@ -59,11 +61,12 @@ EMOCIONES_FISICAS = [
     "mis patitas no pueden quedarse quietas",
 ]
 
+# Siempre con artículo: las plantillas usan "eso de {cosa}" y "nada de {cosa}".
 COSAS_HUMANAS = [
-    "impuestos", "internet", "correos", "reuniones", "tareas",
-    "hojas de cálculo", "el tráfico", "fechas límite", "política",
-    "contraseñas del wifi", "redes sociales", "despertadores",
-    "presupuestos", "seguros", "el trabajo", "el banco",
+    "los impuestos", "el internet", "los correos", "las reuniones", "las tareas",
+    "las hojas de cálculo", "el tráfico", "las fechas límite", "la política",
+    "las contraseñas del wifi", "las redes sociales", "los despertadores",
+    "los presupuestos", "los seguros", "el trabajo", "el banco",
     "los trámites", "el gimnasio", "las facturas", "la dieta",
 ]
 
@@ -249,15 +252,15 @@ def r_chau():
 
 def r_confundida(cosa):
     return pick([
-        f"no sé qué es {cosa}. ¿es comida?",
+        f"no sé qué es eso de {cosa}. ¿es comida?",
         f"{cosa}. suena a cosa de humanos. yo no hago eso.",
-        f"¿{cosa} se puede comer? no. entonces no me interesa.",
-        f"no tengo idea de qué es {cosa}. y no me preocupa.",
-        f"{cosa} suena muy complicado para mi cerebro pequeño.",
-        f"parece que {cosa} es tu problema. te entiendo igual.",
-        f"{cosa} no existe en mi mundo. solo {pick(COMIDAS)} y cariño.",
-        f"los humanos y sus {cosa}. siempre todo complicado.",
-        f"no sé de {cosa}. pero sé de hambre. y tengo hambre.",
+        f"¿eso de {cosa} se puede comer? no. entonces no me interesa.",
+        f"no tengo idea de qué es eso de {cosa}. y no me preocupa.",
+        f"eso de {cosa} suena muy complicado para mi cerebro pequeño.",
+        f"parece que eso de {cosa} es tu problema. te entiendo igual.",
+        f"eso de {cosa} no existe en mi mundo. solo {pick(COMIDAS)} y cariño.",
+        f"los humanos y sus cosas como {cosa}. siempre todo complicado.",
+        f"no sé nada de {cosa}. pero sé de hambre. y tengo hambre.",
         f"¿{cosa}? eso te lo dejo a ti. yo me encargo de ser adorable.",
     ])
 
@@ -639,11 +642,11 @@ def conv_confu_humano():
     cosa = pick(COSAS_HUMANAS)
     return [
         (f"hoy tuve problemas con {cosa}", r_confundida(cosa)),
-        (f"sí, {cosa} es muy estresante", pick([
+        (f"sí, eso de {cosa} es muy estresante", pick([
             f"entiendo que es difícil. yo tengo mis propios problemas. como el hambre.",
             f"qué complicado eso de los humanos. ¿quieres hablar de {pick(COMIDAS)} mejor?",
             "no entiendo mucho pero te apoyo igual.",
-            f"suena pesado. te escucho aunque no sepa qué es {cosa}.",
+            f"suena pesado. te escucho aunque no sepa qué es eso de {cosa}.",
         ])),
         (pick(["gracias por escuchar", "al menos me entiendes"]), pick([
             "siempre te escucho. aunque no entienda.",
@@ -760,11 +763,11 @@ SINGLE_TURN = [
     ("contenta",    lambda: (pick(["se te ve feliz","qué alegre","estás radiante"]), r_contenta())),
     ("confundida",  lambda: (lambda c: (
         pick([
-            f"¿sabes qué es {c}?",
+            f"¿sabes qué es eso de {c}?",
             f"¿qué opinas de {c}?",
             f"¿qué piensas de {c}?",
             f"hoy tuve problemas con {c}",
-            f"me estresa mucho {c}",
+            f"me estresa mucho eso de {c}",
             f"no entiendo nada de {c}",
         ]),
         r_confundida(c),
@@ -800,7 +803,14 @@ def format_conversation(turns):
     return "\n".join(parts)
 
 
-def generate_dataset(n_samples=60000, eval_ratio=0.05):
+def generate_dataset(n_samples=60000, eval_ratio=0.05, data_dir="data", seed=42):
+    """Genera el dataset y lo separa en train/eval sin fugas.
+
+    Los duplicados se mantienen dentro de train (funcionan como peso para las
+    respuestas más comunes), pero ningún texto de eval aparece en train: el
+    eval se arma con textos únicos que se sacan por completo de train.
+    """
+    random.seed(seed)
     samples = []
 
     n_multi = int(n_samples * 0.60)
@@ -823,19 +833,28 @@ def generate_dataset(n_samples=60000, eval_ratio=0.05):
         })
 
     random.shuffle(samples)
+
+    # Split por texto único: un texto va entero a eval o entero a train.
+    unique_texts = list(dict.fromkeys(s["text"] for s in samples))
+    random.shuffle(unique_texts)
     n_eval = int(len(samples) * eval_ratio)
-    eval_samples = samples[:n_eval]
-    train_samples = samples[n_eval:]
+    eval_texts = set(unique_texts[:n_eval])
+    first = {}
+    for s in samples:
+        if s["text"] in eval_texts:
+            first.setdefault(s["text"], s)
+    eval_samples = list(first.values())
+    train_samples = [s for s in samples if s["text"] not in eval_texts]
 
-    os.makedirs("data", exist_ok=True)
+    os.makedirs(data_dir, exist_ok=True)
 
-    for path, data in [("data/train.jsonl", train_samples), ("data/eval.jsonl", eval_samples)]:
-        with open(path, "w", encoding="utf-8") as f:
+    for name, data in [("train.jsonl", train_samples), ("eval.jsonl", eval_samples)]:
+        with open(os.path.join(data_dir, name), "w", encoding="utf-8") as f:
             for s in data:
                 f.write(json.dumps({"text": s["text"], "category": s["category"]}, ensure_ascii=False) + "\n")
 
-    for path, data in [("data/train_openai.jsonl", train_samples), ("data/eval_openai.jsonl", eval_samples)]:
-        with open(path, "w", encoding="utf-8") as f:
+    for name, data in [("train_openai.jsonl", train_samples), ("eval_openai.jsonl", eval_samples)]:
+        with open(os.path.join(data_dir, name), "w", encoding="utf-8") as f:
             for s in data:
                 turns = []
                 parts = s["text"].split("<|im_start|>")
@@ -848,7 +867,7 @@ def generate_dataset(n_samples=60000, eval_ratio=0.05):
     cats = Counter(s["category"] for s in samples)
     unique = len(set(s["text"] for s in samples))
     print(f"Generados {len(samples)} samples ({unique} únicos, {unique/len(samples)*100:.1f}%):")
-    print(f"  Train: {len(train_samples)}, Eval: {n_eval}")
+    print(f"  Train: {len(train_samples)}, Eval: {len(eval_samples)} (sin textos repetidos en train)")
     print(f"  Multi-turno: {n_multi} | Single-turno: {n_single}")
     print(f"\nPor categoría:")
     for cat, count in sorted(cats.items(), key=lambda x: -x[1]):
