@@ -1,5 +1,5 @@
 """
-Export GuppyLM to HuggingFace standard format.
+Export MascotaLM to HuggingFace standard format.
 
 Standard layout:
     pytorch_model.bin    — state_dict only
@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 def load_env():
     env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
     if os.path.exists(env_path):
-        with open(env_path) as f:
+        with open(env_path, encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if line and not line.startswith("#") and "=" in line:
@@ -49,8 +49,8 @@ def export_and_push(checkpoint_path, tokenizer_path, repo_id, token, local_dir="
     # 2. config.json — model architecture only
     config_path = os.path.join(local_dir, "config.json")
     hf_config = {
-        "model_type": "guppylm",
-        "architectures": ["GuppyLM"],
+        "model_type": "mascotalm",
+        "architectures": ["MascotaLM"],
         "vocab_size": config["vocab_size"],
         "max_position_embeddings": config["max_seq_len"],
         "hidden_size": config["d_model"],
@@ -62,15 +62,15 @@ def export_and_push(checkpoint_path, tokenizer_path, repo_id, token, local_dir="
         "bos_token_id": config["bos_id"],
         "eos_token_id": config["eos_id"],
     }
-    with open(config_path, "w") as f:
+    with open(config_path, "w", encoding="utf-8") as f:
         json.dump(hf_config, f, indent=2)
     print(f"  Saved {config_path}")
 
     # 3. tokenizer.json — copy as-is
     tokenizer_dest = os.path.join(local_dir, "tokenizer.json")
-    with open(tokenizer_path) as f:
+    with open(tokenizer_path, encoding="utf-8") as f:
         tok_data = f.read()
-    with open(tokenizer_dest, "w") as f:
+    with open(tokenizer_dest, "w", encoding="utf-8") as f:
         f.write(tok_data)
     print(f"  Saved {tokenizer_dest}")
 
@@ -78,20 +78,20 @@ def export_and_push(checkpoint_path, tokenizer_path, repo_id, token, local_dir="
     card_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model_card.md")
     readme_dest = os.path.join(local_dir, "README.md")
     if os.path.exists(card_path):
-        with open(card_path) as f:
+        with open(card_path, encoding="utf-8") as f:
             card = f.read()
-        with open(readme_dest, "w") as f:
+        with open(readme_dest, "w", encoding="utf-8") as f:
             f.write(card)
         print(f"  Saved {readme_dest}")
 
-    # 5. guppy.png — asset
-    asset_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "guppy.png")
+    # 5. dog.png — imagen del README
+    asset_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "dog.png")
     if os.path.exists(asset_path):
         asset_dir = os.path.join(local_dir, "assets")
         os.makedirs(asset_dir, exist_ok=True)
         import shutil
-        shutil.copy2(asset_path, os.path.join(asset_dir, "guppy.png"))
-        print(f"  Saved assets/guppy.png")
+        shutil.copy2(asset_path, os.path.join(asset_dir, "dog.png"))
+        print(f"  Saved assets/dog.png")
 
     # Push to HF
     if token and repo_id:
@@ -114,7 +114,7 @@ def export_and_push(checkpoint_path, tokenizer_path, repo_id, token, local_dir="
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Export GuppyLM to HuggingFace format")
+    parser = argparse.ArgumentParser(description="Export MascotaLM to HuggingFace format")
     parser.add_argument("--checkpoint", default="checkpoints/best_model.pt")
     parser.add_argument("--tokenizer", default="data/tokenizer.json")
     parser.add_argument("--repo", default=None)

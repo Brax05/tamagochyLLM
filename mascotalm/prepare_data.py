@@ -28,6 +28,9 @@ def train_tokenizer(texts, save_path, vocab_size=VOCAB_SIZE):
         special_tokens=SPECIAL_TOKENS,
         show_progress=True,
         min_frequency=2,
+        # Incluye los 256 bytes base: así cualquier carácter (ü, emojis, etc.)
+        # se puede codificar y decodificar aunque no aparezca en el dataset.
+        initial_alphabet=pre_tokenizers.ByteLevel.alphabet(),
     )
 
     print(f"Training BPE tokenizer (vocab_size={vocab_size}) on {len(texts)} texts...")
@@ -46,11 +49,11 @@ def prepare(data_dir=DATA_DIR, n_samples=60000, eval_ratio=0.05):
     # 1. Generate data
     print(f"Generating {n_samples} samples...")
     from .generate_data import generate_dataset
-    generate_dataset(n_samples, eval_ratio)
+    generate_dataset(n_samples, eval_ratio, data_dir=data_dir)
 
     # 2. Read back all samples for tokenizer training
     texts = []
-    for name in ["data/train.jsonl", "data/eval.jsonl"]:
+    for name in [os.path.join(data_dir, "train.jsonl"), os.path.join(data_dir, "eval.jsonl")]:
         if os.path.exists(name):
             with open(name, encoding="utf-8") as f:
                 for line in f:

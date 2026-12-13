@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 def load_env():
     env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
     if os.path.exists(env_path):
-        with open(env_path) as f:
+        with open(env_path, encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if line and not line.startswith("#") and "=" in line:
@@ -29,46 +29,21 @@ def load_env():
 
 
 def generate_data(n_samples=60000, eval_ratio=0.05):
-    import random
-    random.seed(42)
+    """Genera el dataset con el mismo generador que usa el entrenamiento.
 
-    from mascotalm.generate_data import (
-        gen_greeting, gen_feeling, gen_food, gen_hungry, gen_play,
-        gen_bored, gen_bye, gen_about, gen_praise, gen_hug,
-        gen_sad, gen_happy, gen_confused, gen_night, gen_morning,
-        gen_sick, gen_tired, gen_levelup, gen_affection, gen_ignore,
-        gen_dream, gen_weather, gen_curious, gen_gift, gen_care,
-        gen_colors, gen_music, gen_friends, gen_size, gen_joke,
-        gen_future, gen_memory, gen_adventure,
-    )
+    Cada fila trae "text" (conversación completa en formato ChatML, multi-turno)
+    y "category". Train y test no comparten textos.
+    """
+    import tempfile
+    from mascotalm.generate_data import generate_dataset
 
-    topics = [
-        gen_greeting, gen_feeling, gen_food, gen_hungry, gen_play,
-        gen_bored, gen_bye, gen_about, gen_praise, gen_hug,
-        gen_sad, gen_happy, gen_confused, gen_night, gen_morning,
-        gen_sick, gen_tired, gen_levelup, gen_affection, gen_ignore,
-        gen_dream, gen_weather, gen_curious, gen_gift, gen_care,
-        gen_colors, gen_music, gen_friends, gen_size, gen_joke,
-        gen_future, gen_memory, gen_adventure,
-    ]
-
-    per_topic = max(1, n_samples // len(topics))
-    samples = []
-    for gen in topics:
-        for _ in range(per_topic):
-            try:
-                s = gen()
-                samples.append({
-                    "input": s["input"],
-                    "output": s["output"],
-                    "category": s["category"],
-                })
-            except Exception:
-                pass
-
-    random.shuffle(samples)
-    n_eval = int(len(samples) * eval_ratio)
-    return samples[n_eval:], samples[:n_eval]
+    with tempfile.TemporaryDirectory() as tmp:
+        generate_dataset(n_samples, eval_ratio, data_dir=tmp)
+        splits = []
+        for name in ("train.jsonl", "eval.jsonl"):
+            with open(os.path.join(tmp, name), encoding="utf-8") as f:
+                splits.append([json.loads(line) for line in f])
+    return splits[0], splits[1]
 
 
 def push_to_hub(train_data, test_data, repo_id, token):
@@ -108,9 +83,9 @@ def save_local(train_data, test_data, output_dir="dataset"):
     os.makedirs(output_dir, exist_ok=True)
     for name, data in [("train.jsonl", train_data), ("test.jsonl", test_data)]:
         path = os.path.join(output_dir, name)
-        with open(path, "w") as f:
+        with open(path, "w", encoding="utf-8") as f:
             for row in data:
-                f.write(json.dumps(row) + "\n")
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
         print(f"Guardado {path} ({len(data):,} samples)")
 
 
@@ -130,7 +105,7 @@ def main():
     repo = args.repo or os.environ.get("HF_DATASET", "Brax055/Mascota_virtual")
 
     if not args.local_only and not token:
-        print("Error: Sin token HF. Configurá HF_TOKEN en .env o pasá --token")
+        print("Error: Sin token HF. Configura HF_TOKEN en .env o pasa --token")
         sys.exit(1)
 
     print(f"Generando {args.samples:,} samples...")

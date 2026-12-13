@@ -5,7 +5,8 @@ import sys
 
 CHECKPOINT_PATH = "checkpoints/best_model.pt"
 TOKENIZER_PATH = "data/tokenizer.json"
-HF_REPO = "Brax055/Mascota_virtual"
+# Repo del MODELO (el dataset vive aparte, en datasets/Brax055/Mascota_virtual)
+HF_REPO = "Brax055/mascotalm-9M"
 HF_BASE = f"https://huggingface.co/{HF_REPO}/resolve/main"
 
 
@@ -39,6 +40,7 @@ def main():
         print("  python -m mascotalm train        Entrenar el modelo")
         print("  python -m mascotalm prepare      Generar datos y tokenizer")
         print("  python -m mascotalm chat         Chatear con Mochi")
+        print("  python -m mascotalm gui          Mochi con cara de pantalla OLED (--demo sin modelo)")
         print("  python -m mascotalm download     Descargar modelo desde HuggingFace")
         return
 
@@ -53,14 +55,18 @@ def main():
         from .train import train
         train()
 
+    elif cmd == "gui":
+        from .gui_oled import main as gui_main
+        gui_main(sys.argv[1:])
+
     elif cmd == "download":
         download_model()
 
     elif cmd == "chat":
         if not os.path.exists(CHECKPOINT_PATH):
-            print("Modelo no encontrado. Descargá el modelo pre-entrenado:\n")
+            print("Modelo no encontrado. Descarga el modelo pre-entrenado:\n")
             print("  python -m mascotalm download\n")
-            print("O entrenalo vos:\n")
+            print("O entrénalo tú:\n")
             print("  python -m mascotalm prepare")
             print("  python -m mascotalm train")
             return
@@ -70,7 +76,8 @@ def main():
 
     else:
         print(f"Comando desconocido: {cmd}")
-        print("Corré 'python -m mascotalm' para ver las opciones.")
+        print("Ejecuta 'python -m mascotalm' para ver las opciones.")
 
 
-main()
+if __name__ == "__main__":
+    main()

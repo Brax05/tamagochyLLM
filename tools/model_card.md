@@ -1,98 +1,65 @@
 ---
-license: mit
 language:
-  - en
+- es
+license: mit
 tags:
-  - fish
-  - character
-  - tiny-llm
-  - text-generation
-  - from-scratch
+- virtual-pet
+- tamagotchi
+- tiny-lm
+- from-scratch
 pipeline_tag: text-generation
 ---
 
-<p align="center">
-  <img src="assets/guppy.png" alt="GuppyLM" width="300"/>
-</p>
+# MascotaLM (Mochi) — modelo de 9M parámetros
 
-<p align="center">
-  <a href="https://github.com/arman-bd/guppylm"><img src="https://img.shields.io/badge/GitHub-guppylm-181717?logo=github" alt="GitHub"/></a>&nbsp;
-  <a href="https://huggingface.co/datasets/arman-bd/guppylm-60k-generic"><img src="https://img.shields.io/badge/🤗_Dataset-guppylm--60k-blue" alt="Dataset"/></a>&nbsp;
-  <a href="https://colab.research.google.com/github/arman-bd/guppylm/blob/main/use_guppylm.ipynb"><img src="https://img.shields.io/badge/Open_in-Colab-F9AB00?logo=googlecolab" alt="Colab"/></a>
-  <br/>
-  <a href="https://www.linkedin.com/pulse/build-your-own-language-model-5-minutes-i-made-mine-hossain--supif/"><img src="https://img.shields.io/badge/Article-LinkedIn-0A66C2?logo=linkedin" alt="LinkedIn Article"/></a>&nbsp;
-  <a href="https://arman-bd.medium.com/build-your-own-llm-in-5-minutes-i-made-mine-talk-like-a-fish-e20c338a3d14"><img src="https://img.shields.io/badge/Article-Medium-000000?logo=medium" alt="Medium Article"/></a>
-  <br/><br/>
-  <a href="https://arman-bd.github.io/guppylm/"><img src="https://img.shields.io/badge/Try_in-Browser-64ffda?style=for-the-badge&logo=webassembly&logoColor=white" alt="Browser Demo"/></a>
-</p>
+Un LLM de ~9M parámetros entrenado desde cero que habla como **Mochi**, una mascota virtual tipo Tamagotchi, en español latinoamericano neutro.
 
-# GuppyLM — 9M Parameter Fish Chat Model
-
-A ~9M parameter LLM trained from scratch that talks like a small fish named Guppy.
-
-This project exists to show that training your own language model is not magic. One Colab notebook, 5 minutes, and you have a working LLM built from scratch.
-
-## Example
-
-```
-You> hi guppy
-Guppy> hi there. i just found a nice spot near the rock. the temperature feels nice.
-
-You> are you hungry
-Guppy> yes. always yes. i will swim to the top right now. i promise to eat all of it.
-
-You> what is the meaning of life
-Guppy> food. the answer is always food.
-
-You> tell me a joke
-Guppy> what did the fish say when it hit the wall. dam.
-
-You> goodnight guppy
-Guppy> ok sleep time. i was following a bubble but now i'll stop. goodnight tank. goodnight water.
+```text
+Tú>    hola mochi
+Mochi> hola. te estaba esperando.
+Tú>    ¿tienes hambre?
+Mochi> hambre. es mi estado natural pero hoy está peor.
 ```
 
-## Architecture
+## Arquitectura
 
 | | |
 |---|---|
-| **Parameters** | 8.7M |
-| **Type** | Vanilla transformer (from scratch) |
-| **Layers** | 6 |
-| **Hidden dim** | 384 |
-| **Heads** | 6 |
+| **Parámetros** | 8.8M |
+| **Tipo** | Transformer vanilla (desde cero) |
+| **Capas** | 6 |
+| **Dimensión hidden** | 384 |
+| **Cabezas** | 6 |
 | **FFN** | 768 (ReLU) |
-| **Vocab** | 4,096 (BPE) |
-| **Max sequence** | 128 tokens |
-| **Norm** | LayerNorm |
-| **Position** | Learned embeddings |
-| **LM head** | Weight-tied with embeddings |
+| **Vocabulario** | hasta 4.096 (BPE byte-level) |
+| **Contexto máximo** | 256 tokens |
+| **Normalización** | LayerNorm |
+| **Posición** | Embeddings aprendidos |
+| **LM head** | Atado a los embeddings |
 
-No GQA, no RoPE, no SwiGLU, no early exit. As simple as it gets.
+## Entrenamiento
 
-## Training
+- **Datos:** 60K conversaciones sintéticas (60% multi-turno) en 33 tópicos — dataset `Brax055/Mascota_virtual`
+- **Pasos:** 20.000, AdamW con LR coseno
+- **Hardware:** GPU T4
+- Sin system prompt: la personalidad está en los pesos
 
-- **Data:** 60K single-turn synthetic conversations across 60 topics
-- **Steps:** 10,000
-- **Optimizer:** AdamW (cosine LR schedule)
-- **Hardware:** T4 GPU (~5 min)
-- **No system prompt** — personality is baked into the weights
-
-## Usage
+## Uso
 
 ```python
-from inference import GuppyInference
+from mascotalm.inference import MascotaInference
 
-engine = GuppyInference('checkpoints/best_model.pt', 'data/tokenizer.json')
-r = engine.chat_completion([{'role': 'user', 'content': 'hi guppy'}])
-print(r['choices'][0]['message']['content'])
-# hi there. i just found a nice spot near the rock.
+engine = MascotaInference("checkpoints/best_model.pt", "data/tokenizer.json")
+r = engine.chat_completion([{"role": "user", "content": "hola mochi"}])
+print(r["choices"][0]["message"]["content"])
 ```
 
-## Links
+`python -m mascotalm download` baja `pytorch_model.bin`, `config.json` y `tokenizer.json` de este repo.
 
-- **Repo:** [github.com/arman-bd/guppylm](https://github.com/arman-bd/guppylm)
-- **Dataset:** [huggingface.co/datasets/arman-bd/guppylm-60k-generic](https://huggingface.co/datasets/arman-bd/guppylm-60k-generic)
+## Créditos
 
-## License
+Basado en [GuppyLM](https://github.com/arman-bd/guppylm) de arman-bd, adaptado a español, multi-turno y a la personalidad de Mochi.
+
+## Licencia
 
 MIT

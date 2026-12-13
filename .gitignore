@@ -56,3 +56,7 @@ Desktop.ini
 *.log
 *.tmp
 *.bak
+
+# ── Tests ───────────────────────────────────────────────────
+.pytest_cache/
+mochi_faces.h

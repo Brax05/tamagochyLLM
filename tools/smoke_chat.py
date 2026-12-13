@@ -1,12 +1,18 @@
-"""Test rápido de MascotaLM (Mochi) — no interactivo."""
+"""Prueba rápida de Mochi con el modelo real (no interactiva).
+
+Necesita el modelo descargado o entrenado:
+    python -m mascotalm download
+    python tools/smoke_chat.py
+"""
 import sys
 import os
-sys.path.insert(0, os.path.dirname(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 
 from mascotalm.inference import MascotaInference
 
-CHECKPOINT = "mascotalm/checkpoints/best_model.pt"
-TOKENIZER  = "mascotalm/data/tokenizer.json"
+CHECKPOINT = os.path.join(ROOT, "checkpoints", "best_model.pt")
+TOKENIZER  = os.path.join(ROOT, "data", "tokenizer.json")
 
 TESTS = [
     ("saludo",     "hola mochi"),
@@ -39,7 +45,7 @@ def main():
         if ok:
             passed += 1
         print(f"\n[{status}] {category}")
-        print(f"  Vos>   {prompt}")
+        print(f"  Tú>    {prompt}")
         print(f"  Mochi> {reply}")
 
     print("\n" + "="*60)
